@@ -35,7 +35,14 @@ error_log("[login] logged into freeside with session_id=$session_id, setting coo
 // customer diversion).
 // eventually, other options?
 
-setcookie('session_id', $session_id);
+setcookie('session_id', $session_id, [
+  'expires' => time() + 3600,
+  'path' => '/',
+  'domain' => '',
+  'secure' => isset($_SERVER['HTTPS']),
+  'httponly' => true,
+  'samesite' => 'Strict',
+]);
 
 if ( $response['custnum'] || $response['svcnum'] ) {
 

@@ -4,7 +4,7 @@
     <TABLE>
       <TR>
         <TD>
-          <INPUT TYPE="text" NAME="payinfo" SIZE=20 MAXLENGTH=19 VALUE="<? echo $payinfo ?>"> </TD>
+          <INPUT TYPE="text" NAME="payinfo" SIZE=20 MAXLENGTH=19 VALUE="<? echo htmlspecialchars($payinfo) ?>"> </TD>
         <TD>Exp.</TD>
         <TD>
           <SELECT NAME="month">
@@ -37,7 +37,7 @@
 <? } ?>
 <TR>
   <TD ALIGN="right">Exact&nbsp;name&nbsp;on&nbsp;card</TD>
-  <TD COLSPAN=6><INPUT TYPE="text" SIZE=32 MAXLENGTH=80 NAME="payname" VALUE="<? echo $payname; ?>"></TD>
+  <TD COLSPAN=6><INPUT TYPE="text" SIZE=32 MAXLENGTH=80 NAME="payname" VALUE="<? echo htmlspecialchars($payname); ?>"></TD>
 </TR>
 
 <? $lf = $freeside->mason_comp(array(

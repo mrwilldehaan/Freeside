@@ -90,12 +90,12 @@ $pkgselect = $freeside->mason_comp( array(
                            'relurls'        , 1,
                            'empty_label'    , 'Select package',
                            'form_name'      , 'OrderPkgForm',
-                           'pkgpart_svcpart', $_POST['pkgpart_svcpart'],
-                           'username'       , $_POST['username'],
-                           'password'       , $_POST['_password'],
-                           'password2'      , $_POST['_password2'],
-                           'popnum'         , $_POST['popnum'],
-                           'saved_domsvc'   , $_POST['domsvc'],
+                           'pkgpart_svcpart', isset($_POST['pkgpart_svcpart']) ? htmlspecialchars($_POST['pkgpart_svcpart']) : '',
+                           'username'       , isset($_POST['username']) ? htmlspecialchars($_POST['username']) : '',
+                           'password'       , isset($_POST['_password']) ? htmlspecialchars($_POST['_password']) : '',
+                           'password2'      , isset($_POST['_password2']) ? htmlspecialchars($_POST['_password2']) : '',
+                           'popnum'         , isset($_POST['popnum']) ? htmlspecialchars($_POST['popnum']) : '',
+                           'saved_domsvc'   , isset($_POST['domsvc']) ? htmlspecialchars($_POST['domsvc']) : '',
                          ),
 ));
 if ( isset($pkgselect['error']) && $pkgselect['error'] ) {
@@ -138,7 +138,7 @@ function enable_order_pkg () {
 
 </TABLE>
 <BR>
-<INPUT NAME="submit" TYPE="submit" VALUE="Purchase" <? if ( ! $_POST['pkgpart_svcpart'] ) { echo 'DISABLED'; } ?>>
+<INPUT NAME="submit" TYPE="submit" VALUE="Purchase" <? if ( ! isset($_POST['pkgpart_svcpart']) ) { echo 'DISABLED'; } ?>>
 </FORM>
 
 <? include('elements/menu_footer.php'); ?>

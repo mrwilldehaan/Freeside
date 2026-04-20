@@ -41,7 +41,7 @@ class FreesideSelfService  {
     //Change this to match the location of your selfservice xmlrpc.cgi or daemon
     #var $URL = 'https://localhost/selfservice/xmlrpc.cgi';
     #var $URL = 'http://localhost/selfservice/xmlrpc.cgi';
-    var $URL = 'http://localhost:8080/';
+    var $URL = 'https://localhost:8080/';
 
     function FreesideSelfService() {
       $this;

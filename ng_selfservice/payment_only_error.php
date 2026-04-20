@@ -1,4 +1,4 @@
-<? $error = $_GET['error']; ?>
+<? $error = isset($_GET['error']) ? htmlspecialchars($_GET['error']) : ''; ?>
 <? $title ='Payment Only Error'; include('elements/header.php'); ?>
 There was in issue processing your payment.
 <P>

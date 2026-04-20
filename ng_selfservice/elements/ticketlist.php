@@ -15,11 +15,11 @@
     <TD COLSPAN=5 STYLE="border-top:1px solid #999999"></TD>
   </TR>
   <TR>
-    <TD ALIGN="right"><? echo $link ?><? echo $ticket['id']; ?></A></TD>
-    <TD><? echo $link ?><? echo $ticket['subject']; ?></A></TD>
-    <TD><? echo $ticket['queue']; ?></TD>
-    <TD><? echo $ticket['status']; ?></TD>
-    <TD><? echo $ticket['created']; ?></TD>
+    <TD ALIGN="right"><? echo $link ?><? echo htmlspecialchars($ticket['id']); ?></A></TD>
+    <TD><? echo $link ?><? echo htmlspecialchars($ticket['subject']); ?></A></TD>
+    <TD><? echo htmlspecialchars($ticket['queue']); ?></TD>
+    <TD><? echo htmlspecialchars($ticket['status']); ?></TD>
+    <TD><? echo htmlspecialchars($ticket['created']); ?></TD>
   </TR>
 <? } ?>
 <!-- some notification if there's new responses since your last login -->

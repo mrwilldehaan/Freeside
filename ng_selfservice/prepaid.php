@@ -122,7 +122,7 @@ if (count($actsvcs) > 0) {
     }  
 ?>
 <TR>
-<TD><? echo $svc['label'] ?></TD>
+<TD><? echo htmlspecialchars($svc['label']) ?></TD>
 <TD STYLE="text-align: right;"><? echo $slabel ?></TD>
 </TR>
 <?
@@ -154,7 +154,7 @@ if ($balance <= 0) {
 <OPTION VALUE=""></OPTION>
 <? foreach ($expsvcs as $svc) { ?>
 <OPTION VALUE="<? echo $svc['pkgnum'] ?>"<? echo $pkgnum == $svc['pkgnum'] ? ' CHECKED' : ''  ?>>
-<?   echo $svc['label'] ?>
+<?   echo htmlspecialchars($svc['label']) ?>
 </OPTION>
 <? } ?>
 </SELECT>
@@ -166,7 +166,7 @@ if ($balance <= 0) {
 <OPTION VALUE=""></OPTION>
 <? foreach ($part_pkg as $pkg) { ?>
 <OPTION VALUE="<? echo $pkg['pkgpart'] ?>"<? echo $pkgpart == $pkg['pkgpart'] ? ' CHECKED' : ''  ?>>
-<?   echo $pkg['pkg'] . ' - ' . $money_char . $pkg['options']['recur_fee'] ?>
+<?   echo htmlspecialchars($pkg['pkg']) . ' - ' . $money_char . $pkg['options']['recur_fee'] ?>
 </OPTION>
 <? } ?>
 </SELECT>
@@ -186,7 +186,7 @@ if (($balance > 0) or (count($expsvcs) > 0)) {
 
 <P>
 <B>Enter prepaid card number:</B><BR>
-<INPUT TYPE="text" NAME="prepaid_cardnum" VALUE="<? echo $prepaid_cardnum ?>">
+<INPUT TYPE="text" NAME="prepaid_cardnum" VALUE="<? echo htmlspecialchars($prepaid_cardnum) ?>">
 </P>
 
 <INPUT TYPE="submit" NAME="submit" VALUE="Submit">

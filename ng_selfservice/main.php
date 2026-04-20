@@ -20,12 +20,12 @@ extract($customer_info);
 <P>Hello <? echo htmlspecialchars($name); ?></P>
 
 <? if ( $signupdate_pretty ) { ?>
-  <P>Thank you for being a customer since <? echo $signupdate_pretty; ?></P>
+  <P>Thank you for being a customer since <? echo htmlspecialchars($signupdate_pretty); ?></P>
 <? } ?>
 
-<P>Your current balance is: <B>$<? echo $balance ?></B></P>
+<P>Your current balance is: <B>$<? echo htmlspecialchars($balance) ?></B></P>
 
-<? echo $announcement ?>
+<? echo isset($announcement) ? htmlspecialchars($announcement) : ''; ?>
 
 <!--
 your open invoices if you have any & payment link if you have one.  more insistant if you're late?

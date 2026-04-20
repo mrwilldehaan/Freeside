@@ -29,10 +29,10 @@ include_once("./includes/bootstrap.php");
 
   if (isset($path)) {
     if (isset($_GET['date'])) {
-      echo($_GET['date'] . "<br>");
+      echo(htmlspecialchars($_GET['date']) . "<br>");
     }
     if (isset($_GET['time'])) {
-      echo($_GET['time'] . "<br>");
+      echo(htmlspecialchars($_GET['time']) . "<br>");
     }
     echo("<br>");
     echo("<embed src='audio.php?recording=" . $path . "' width=300, height=20 autoplay=true loop=false></embed><br>");
