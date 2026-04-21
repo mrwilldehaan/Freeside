@@ -35,7 +35,7 @@ our @encrypt_payby = qw( CARD DCRD CHEK DCHK );
 
 #export dbdef for now... everything else expects to find it here
 our @EXPORT_OK = qw(
-  dbh fields hfields qsearch qsearchs dbdef jsearch
+  dbh fields hfields qsearch qsearchs qsearch_multi dbdef jsearch
   str2time_sql str2time_sql_closing regexp_sql not_regexp_sql
   concat_sql group_concat_sql
   midnight_sql fk_methods_init
@@ -940,6 +940,63 @@ sub qsearchs { # $result_record = &FS::Record:qsearchs('table',\%hash);
     if scalar(@result) > 1;
   #should warn more vehemently if the search was on a primary key?
   scalar(@result) ? ($result[0]) : ();
+}
+
+=item qsearch_multi
+
+Batch query helper: Fetches all records from a table where a given field
+matches any value in the provided list. This is more efficient than
+calling qsearch repeatedly in a loop (N+1 query pattern).
+
+  # Instead of:
+  #   foreach my $pkgpart (@pkgparts) {
+  #     my @records = qsearch('table', { field => $pkgpart });
+  #     ...
+  #   }
+  
+  # Use:
+  #   my %records_by_field = qsearch_multi('table', 'field', \@pkgparts);
+  #   foreach my $pkgpart (@pkgparts) {
+  #     my @records = @{$records_by_field{$pkgpart} || []};
+  #     ...
+  #   }
+
+Returns a hashref mapping field values to arrayrefs of records.
+
+=cut
+
+sub qsearch_multi {
+  my( $table, $field, $values_ref ) = @_;
+  
+  return {} unless ref($values_ref) eq 'ARRAY' && @$values_ref;
+  
+  # Filter out undefined/empty values
+  my @values = grep { defined $_ && $_ ne '' } @$values_ref;
+  return {} unless @values;
+  
+  my $dbh = dbh;
+  my $dbdef_table = dbdef->table($table);
+  my $pkey = $dbdef_table->primary_key;
+  
+  # Build IN clause with placeholders
+  my $placeholders = join(',', ('?') x @values);
+  my $sql = "SELECT * FROM $table WHERE $field IN ($placeholders)";
+  
+  my $sth = $dbh->prepare($sql)
+    or croak "$dbh->errstr preparing: $sql";
+  
+  $sth->execute(@values)
+    or croak "$dbh->errstr executing: $sql";
+  
+  # Build hashref mapping field value to array of records
+  my %result;
+  while (my $row = $sth->fetchrow_hashref) {
+    my $key = $row->{$field};
+    push @{$result{$key}}, FS::Record->new($table, $row);
+  }
+  
+  $sth->finish;
+  return \%result;
 }
 
 =back

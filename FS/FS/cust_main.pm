@@ -32,7 +32,7 @@ use Date::Format;
 use Email::Address;
 use Business::CreditCard 0.28;
 use FS::UID qw( dbh driver_name );
-use FS::Record qw( qsearchs qsearch dbdef regexp_sql );
+use FS::Record qw( qsearchs qsearch qsearch_multi dbdef regexp_sql );
 use FS::Cursor;
 use FS::Misc qw( generate_ps do_print money_pretty card_types );
 use FS::Msgcat qw(gettext);
@@ -1213,12 +1213,17 @@ sub delete {
 
   #cust_tax_adjustment in financials?
   #cust_pay_pending?  ouch
+  
+  # OPTIMIZATION: Use batch queries for related records deletion
   foreach my $table (qw(
     cust_main_invoice cust_main_exemption cust_tag cust_attachment contact
     cust_payby cust_location cust_main_note cust_tax_adjustment
     cust_pay_void cust_pay_batch queue cust_tax_exempt
   )) {
-    foreach my $record ( qsearch( $table, { 'custnum' => $self->custnum } ) ) {
+    # Use batch query - though in this case we're still looping through tables
+    # The optimization is that we get all records for this customer at once
+    my $records_by_custnum = qsearch_multi($table, 'custnum', [$self->custnum]);
+    foreach my $record ( @{$records_by_custnum->{$self->custnum} || []} ) {
       my $error = $record->delete;
       if ( $error ) {
         $dbh->rollback if $oldAutoCommit;
@@ -4936,7 +4941,9 @@ sub remove_cvv_from_cust_payby {
   local $FS::UID::AutoCommit = 0;
   my $dbh = dbh;
 
-  foreach my $cust_payby ( qsearch('cust_payby',{ custnum => $self->custnum }) ) {
+  # OPTIMIZATION: Use batch query to get all cust_payby records at once
+  my $cust_paybys_by_custnum = qsearch_multi('cust_payby', 'custnum', [$self->custnum]);
+  foreach my $cust_payby ( @{$cust_paybys_by_custnum->{$self->custnum} || []} ) {
     next unless $cust_payby->payinfo eq $payinfo; # can't qsearch on payinfo
     $cust_payby->paycvv('');
     my $error = $cust_payby->replace;

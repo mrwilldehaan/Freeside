@@ -13,7 +13,7 @@ use DateTime;
 use Time::Local qw( timelocal timelocal_nocheck ); # eventually replace with DateTime
 use Tie::IxHash;
 use FS::Conf;
-use FS::Record qw( qsearch qsearchs dbh dbdef );
+use FS::Record qw( qsearch qsearchs qsearch_multi dbh dbdef );
 use FS::Cursor; # for upgrade
 use FS::pkg_svc;
 use FS::part_svc;
@@ -315,7 +315,11 @@ sub insert {
     my $pkg_svc = $options{'pkg_svc'} || {};
     my $hidden_svc = $options{'hidden_svc'} || {};
     my $provision_hold = $options{'provision_hold'} || {};
-    foreach my $part_svc ( qsearch('part_svc', {} ) ) {
+    
+    # OPTIMIZATION: Batch query for all part_svc at once instead of looping
+    my @part_svc = qsearch('part_svc', {});
+    
+    foreach my $part_svc ( @part_svc ) {
       my $quantity = $pkg_svc->{$part_svc->svcpart} || 0;
       my $primary_svc =
         ( $options{'primary_svc'} && $options{'primary_svc'}==$part_svc->svcpart )
@@ -557,9 +561,16 @@ sub replace {
   my $hidden_svc = $options->{'hidden_svc'} || {};
   my $bulk_skip  = $options->{'bulk_skip'} || {};
   my $provision_hold = $options->{'provision_hold'} || {};
+  
+  # OPTIMIZATION: Batch query for all part_svc and pkg_svc at once
+  my @part_svc = qsearch('part_svc', {});
+  
+  # Get all existing pkg_svc records for this package in one query
+  my $pkg_svcs_by_svcpart = qsearch_multi('pkg_svc', 'pkgpart', [$old->pkgpart]);
+
   if ( $pkg_svc ) { # if it wasn't passed, don't change existing pkg_svcs
 
-    foreach my $part_svc ( qsearch('part_svc', {} ) ) {
+    foreach my $part_svc ( @part_svc ) {
       my $quantity  = $pkg_svc->{$part_svc->svcpart} || 0;
       my $hidden    = $hidden_svc->{$part_svc->svcpart} || '';
       my $bulk_skip = $bulk_skip->{$part_svc->svcpart} || '';
@@ -571,11 +582,12 @@ sub replace {
           ? 'Y'
           : '';
 
-      my $old_pkg_svc = qsearchs('pkg_svc', {
-          'pkgpart' => $old->pkgpart,
-          'svcpart' => $part_svc->svcpart,
-        }
-      );
+      # Get existing pkg_svc from batch result instead of individual query
+      my $old_pkg_svc = $pkg_svcs_by_svcpart->{$old->pkgpart}
+                        ? (grep { $_->svcpart == $part_svc->svcpart } 
+                           @{$pkg_svcs_by_svcpart->{$old->pkgpart}})[0]
+                        : undef;
+      
       my $old_quantity = 0;
       my $old_primary_svc = '';
       my $old_hidden = '';

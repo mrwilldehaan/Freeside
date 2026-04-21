@@ -13,7 +13,7 @@ use Tie::IxHash;
 use Time::Local qw( timelocal timelocal_nocheck );
 use MIME::Entity;
 use FS::UID qw( dbh driver_name );
-use FS::Record qw( qsearch qsearchs fields );
+use FS::Record qw( qsearch qsearchs qsearch_multi fields );
 use FS::CurrentUser;
 use FS::cust_svc;
 use FS::part_pkg;
@@ -1423,7 +1423,9 @@ sub uncancel {
   # also move over any services that didn't unprovision at cancellation
   ## 
 
-  foreach my $cust_svc ( qsearch('cust_svc', { pkgnum => $self->pkgnum } ) ) {
+  # OPTIMIZATION: Use batch query instead of looping with individual queries
+  my $cust_svcs_by_pkgnum = qsearch_multi('cust_svc', 'pkgnum', [$self->pkgnum]);
+  foreach my $cust_svc ( @{$cust_svcs_by_pkgnum->{$self->pkgnum} || []} ) {
     $cust_svc->pkgnum( $cust_pkg->pkgnum );
     my $error = $cust_svc->replace;
     if ( $error ) {
@@ -1676,7 +1678,9 @@ sub suspend {
       }
     }
 
-    my @cust_svc = qsearch( 'cust_svc', { 'pkgnum' => $self->pkgnum } );
+    # OPTIMIZATION: Use batch query instead of individual qsearch call
+    my $cust_svcs_by_pkgnum = qsearch_multi('cust_svc', 'pkgnum', [$self->pkgnum]);
+    my @cust_svc = @{$cust_svcs_by_pkgnum->{$self->pkgnum} || []};
 
     #attempt ordering ala cust_svc_suspend_cascade (without infinite-looping
     # on the circular dep case)

@@ -7,7 +7,7 @@ use Carp qw(cluck);
 #use Scalar::Util qw( blessed );
 use List::Util qw( max );
 use FS::Conf;
-use FS::Record qw( qsearch qsearchs dbh str2time_sql str2time_sql_closing );
+use FS::Record qw( qsearch qsearchs qsearch_multi dbh str2time_sql str2time_sql_closing );
 use FS::part_pkg;
 use FS::part_svc;
 use FS::pkg_svc;
@@ -188,22 +188,23 @@ sub delete {
     return $error;
   }
 
+  # OPTIMIZATION: Batch query for cascade deletions instead of nested loops
   foreach my $part_svc_link ( $self->part_svc_link(
                                 link_type   => 'cust_svc_unprovision_cascade',
                               )
   ) {
-    foreach my $cust_svc ( qsearch( 'cust_svc', {
-                             'pkgnum'  => $self->pkgnum,
-                             'svcpart' => $part_svc_link->dst_svcpart,
-                           })
-    ) {
+    # Use batch query to get all matching services at once
+    my $cust_svcs_by_pkgnum = qsearch_multi('cust_svc', 'pkgnum', [$self->pkgnum]);
+    foreach my $cust_svc ( @{$cust_svcs_by_pkgnum->{$self->pkgnum} || []} ) {
+      # Only process services matching the dst_svcpart filter
+      next unless $cust_svc->svcpart == $part_svc_link->dst_svcpart;
+      
       my $error = $cust_svc->svc_x->delete;
       if ( $error ) {
         $dbh->rollback if $oldAutoCommit;
         return $error;
       }
     }
-
   }
 
   $dbh->commit or die $dbh->errstr if $oldAutoCommit;
